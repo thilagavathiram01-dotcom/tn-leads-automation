@@ -147,7 +147,22 @@ Responses are cached in `data/cache/` (daily for web, 14 days for OSM) so runs a
 
 `dedupe_key` (phone → domain → name+city) is `UNIQUE` in SQLite. Leads are marked `reported` **only after Resend accepts the email**. Every report selects only `status='new'`, so the same company is never emailed again, including across AM/PM and manual runs.
 
-## Deployment (keep the process alive — required for cron)
+## Deployment on Render (live)
+
+- **URL:** https://tn-leads-automation.onrender.com (`/health` is the health check)
+- **Dashboard:** https://dashboard.render.com/web/srv-dcbu3jeq1p3s73bsi7n0
+- **Repo:** https://github.com/thilagavathiram01-dotcom/tn-leads-automation (`main`, auto-deploys on push)
+- **Plan/region:** free, Singapore (`api.render.com/v1/services/srv-dcbu3jeq1p3s73bsi7n0`)
+- **Build/start:** `npm install --omit=dev --no-audit --no-fund` → `node src/server.js` (Node 22 via `.node-version` / `NODE_VERSION`)
+- **Config:** all settings (incl. secrets) are Render env vars set via the API — never commit `.env` values. `render.yaml` is the equivalent Blueprint (`sync: false` = set in dashboard).
+- **Redeploy:** `git push origin main` (auto-deploy), or `POST /v1/services/<id>/deploys` with the Render API key.
+
+### Free-plan caveats (important)
+
+1. **Spin-down:** free web services sleep after ~15 min without requests, so the internal 08:00/20:00 IST cron only fires while awake. To keep it truly 24/7 on free, point a free external pinger (e.g. UptimeRobot, every 5 min) at `https://tn-leads-automation.onrender.com/health`. Note free instances get 750 hours/month.
+2. **Ephemeral disk:** SQLite (`data/leads.db`) lives on the instance filesystem and can reset on redeploy/restart, which resets dedupe history. For permanent dedupe, move to a paid plan with a persistent disk (set `DB_PATH` under the mount) or an external Postgres.
+
+## Deployment (self-hosted, keep the process alive — required for cron)
 
 **Docker**
 
