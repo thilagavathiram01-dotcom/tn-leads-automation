@@ -4,6 +4,8 @@ import { normalizeName, normalizePhone, normalizeDomain, dedupeKey } from '../sr
 import { renderReport } from '../src/mail.js';
 import { sheetTabForDate, buildSheetRows, SHEET_COLUMNS } from '../src/sheets.js';
 import { renderDashboard } from '../src/dashboard.js';
+import { CATEGORIES } from '../src/search.js';
+import { NOMINATIM_TERMS } from '../src/nominatim.js';
 
 test('normalizeName strips legal suffixes and punctuation', () => {
   assert.equal(normalizeName('ABC Textiles Pvt. Ltd.'), 'abc textiles');
@@ -69,4 +71,13 @@ test('dashboard renders trigger UI and stat cards', () => {
   assert.match(html, /TN Leads Automation/);
   assert.match(html, /Trigger report now/);
   assert.match(html, /\/trigger-report/);
+});
+
+test('discovery includes schools, colleges, gyms, libraries, non-tech startups', () => {
+  const ddg = CATEGORIES.join(' ').toLowerCase();
+  const nom = NOMINATIM_TERMS.join(' ').toLowerCase();
+  for (const term of ['school', 'college', 'gym', 'library', 'startup']) {
+    assert.ok(ddg.includes(term), `DDG categories missing ${term}`);
+    assert.ok(nom.includes(term), `Nominatim terms missing ${term}`);
+  }
 });

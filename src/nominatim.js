@@ -6,6 +6,11 @@ import { CITY_AREAS } from './osm.js';
 const NOMINATIM = process.env.NOMINATIM_URL || 'https://nominatim.openstreetmap.org/search';
 
 const CATEGORY_TERMS = [
+  'school',
+  'college',
+  'gym',
+  'library',
+  'startup',
   'textile shop',
   'engineering company',
   'restaurant',
@@ -13,8 +18,11 @@ const CATEGORY_TERMS = [
   'hotel',
   'furniture store',
   'jewellery shop',
-  'printing press'
+  'printing press',
+  'co-working space'
 ];
+
+export { CATEGORY_TERMS as NOMINATIM_TERMS };
 
 function clean(value = '') {
   return String(value).replace(/\s+/g, ' ').trim();

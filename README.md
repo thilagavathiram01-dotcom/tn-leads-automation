@@ -138,7 +138,7 @@ curl -X POST http://localhost:3000/ingest \
 
 | Source | Key | What it gives |
 | --- | --- | --- |
-| OpenStreetMap Nominatim | none | real businesses, addresses, some phone/website tags, many with **no website** |
+| OpenStreetMap Nominatim | none | real businesses, addresses, some phone/website tags, many with **no website** — incl. schools, colleges, gyms, libraries & startups |
 | OpenStreetMap Overpass | none | richer OSM tags when a mirror is healthy (optional) |
 | DuckDuckGo HTML | none | company websites to inspect for SEO/UX issues |
 | Company websites | none | phone/email/contact page + SEO/UX signals |

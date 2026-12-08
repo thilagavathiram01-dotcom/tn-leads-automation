@@ -25,21 +25,24 @@ const CITY_AREAS = [
 ];
 
 const CATEGORY_MAP = [
+  [/library/i, 'Library'],
+  [/startup|incubat/i, 'Startup'],
   [/clinic|hospital|doctor|dentist|pharmacy/i, 'Healthcare'],
   [/restaurant|cafe|food|bakery|hotel|lodging/i, 'Hospitality'],
   [/textile|tailor|clothes|fabric|garment/i, 'Textiles'],
   [/car|automobile|tyre|workshop|motorcycle/i, 'Automotive'],
-  [/school|college|institute|training|tuition/i, 'Education'],
+  [/school|college|university|institute|training|tuition/i, 'Education'],
+  [/fitness_centre|gym|fitness/i, 'Fitness'],
   [/real_estate|estate_agent|builder|construction/i, 'Real Estate'],
   [/jewel|gold|silver/i, 'Jewellery'],
   [/furniture|interior|hardware|electronics/i, 'Retail'],
   [/logistics|transport|courier|warehouse/i, 'Logistics'],
   [/office|company|industrial|factory|manufactur/i, 'Business Services'],
-  [/beauty|salon|spa|gym|fitness/i, 'Lifestyle']
+  [/beauty|salon|spa/i, 'Lifestyle']
 ];
 
 function categoryOf(tags = {}) {
-  const blob = [tags.shop, tags.amenity, tags.office, tags.craft, tags.tourism, tags.healthcare, tags.landuse].filter(Boolean).join(' ');
+  const blob = [tags.shop, tags.amenity, tags.office, tags.craft, tags.tourism, tags.healthcare, tags.landuse, tags.leisure].filter(Boolean).join(' ');
   for (const [re, label] of CATEGORY_MAP) if (re.test(blob)) return label;
   return tags.shop || tags.amenity || tags.office || tags.craft || 'Local Business';
 }
@@ -99,7 +102,8 @@ function queryFor(area, limit) {
   return `[out:json][timeout:25];
 (
   nwr(${bbox})["name"]["shop"];
-  nwr(${bbox})["name"]["amenity"~"^(restaurant|cafe|clinic|pharmacy|bank|fuel|hospital|dentist|driving_school|car_repair|marketplace|school|college|training)$"];
+  nwr(${bbox})["name"]["amenity"~"^(restaurant|cafe|clinic|pharmacy|bank|fuel|hospital|dentist|driving_school|car_repair|marketplace|school|college|university|library|training)$"];
+  nwr(${bbox})["name"]["leisure"="fitness_centre"];
   nwr(${bbox})["name"]["office"];
   nwr(${bbox})["name"]["craft"];
   nwr(${bbox})["name"]["tourism"~"^(hotel|guest_house)$"];

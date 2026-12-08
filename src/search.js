@@ -20,6 +20,12 @@ const TN_LOCATIONS = [
 // Company-seeking queries. Directory pages are filtered out so results are
 // usually real business websites (which may be weak, old, or non-SEO).
 const CATEGORIES = [
+  'school',
+  'college',
+  'gym',
+  'library',
+  'startup',
+  'co-working space',
   'textile manufacturer',
   'engineering company',
   'interior designer',
@@ -37,12 +43,14 @@ const CATEGORIES = [
   'web design agency',
   'printing press',
   'food processing company',
-  'pharmaceutical company'
+  'pharmaceutical company',
+  'food startup',
+  'incubation centre'
 ];
 
 const WEBSITE_RE = /\b(?:https?:\/\/)?(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:\/[^\s"'<>]*)?/gi;
 
-const IGNORED_HOSTS = /(duckduckgo|google|bing|facebook|instagram|linkedin|youtube|twitter|justdial|indiamart|sulekha|magicpin|tripadvisor|practo|medindia|scribd|swiq|amazon|flipkart|wikipedia|yelp|zomato|swiggy|olx|quikr|aeroleads|ensun|ambitionbox|builtin|glassdoor|naukri|indeed|thecompanycheck|zaubacorp|tofler|tradeindia|exportersindia|fibre2fashion|textileinfomedia|textilesgarments|goodfirms|clutch|designrush|sortlist|trustpilot|crunchbase|apollo\.io|leadiq|signalhire|rocketreach|hunter\.io|cleartax|mca\.gov|revenuebase|leadsfactory|b2b|salesforge|uplead|zoominfo|6sense|magicbricks|99acres|housing\.com|nobroker|commonfloor|makemytrip|booking\.com|agoda|trivago|expedia)/i;
+const IGNORED_HOSTS = /(duckduckgo|google|bing|facebook|instagram|linkedin|youtube|twitter|justdial|indiamart|sulekha|magicpin|tripadvisor|practo|medindia|scribd|swiq|amazon|flipkart|wikipedia|yelp|zomato|swiggy|olx|quikr|aeroleads|ensun|ambitionbox|builtin|glassdoor|naukri|indeed|thecompanycheck|zaubacorp|tofler|tradeindia|exportersindia|fibre2fashion|textileinfomedia|textilesgarments|goodfirms|clutch|designrush|sortlist|trustpilot|crunchbase|apollo\.io|leadiq|signalhire|rocketreach|hunter\.io|cleartax|mca\.gov|revenuebase|leadsfactory|b2b|salesforge|uplead|zoominfo|6sense|magicbricks|99acres|housing\.com|nobroker|commonfloor|makemytrip|booking\.com|agoda|trivago|expedia|shiksha|collegedunia|careers360|getmyuni)/i;
 
 const USER_AGENTS = [
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0 Safari/537.36',
@@ -180,7 +188,9 @@ export async function discoverWeb({ perQuery = 6, queryCount = 6, offset = 0 } =
   const total = TN_LOCATIONS.length * CATEGORIES.length;
 
   for (let i = 0; i < queryCount; i += 1) {
-    const idx = (offset + i) % total;
+    // Stride by a prime so consecutive runs cover varied cities+categories
+    // (incl. schools/colleges/gyms/libraries/startups) instead of one city.
+    const idx = (offset + i * 13) % total;
     const loc = TN_LOCATIONS[Math.floor(idx / CATEGORIES.length)];
     const category = CATEGORIES[idx % CATEGORIES.length];
     const query = `${category} in ${loc.city} Tamil Nadu`;
