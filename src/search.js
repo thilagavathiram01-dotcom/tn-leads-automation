@@ -50,7 +50,7 @@ const CATEGORIES = [
 
 const WEBSITE_RE = /\b(?:https?:\/\/)?(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:\/[^\s"'<>]*)?/gi;
 
-const IGNORED_HOSTS = /(duckduckgo|google|bing|facebook|instagram|linkedin|youtube|twitter|justdial|indiamart|sulekha|magicpin|tripadvisor|practo|medindia|scribd|swiq|amazon|flipkart|wikipedia|yelp|zomato|swiggy|olx|quikr|aeroleads|ensun|ambitionbox|builtin|glassdoor|naukri|indeed|thecompanycheck|zaubacorp|tofler|tradeindia|exportersindia|fibre2fashion|textileinfomedia|textilesgarments|goodfirms|clutch|designrush|sortlist|trustpilot|crunchbase|apollo\.io|leadiq|signalhire|rocketreach|hunter\.io|cleartax|mca\.gov|revenuebase|leadsfactory|b2b|salesforge|uplead|zoominfo|6sense|magicbricks|99acres|housing\.com|nobroker|commonfloor|makemytrip|booking\.com|agoda|trivago|expedia|shiksha|collegedunia|careers360|getmyuni)/i;
+const IGNORED_HOSTS = /(duckduckgo|google|bing|facebook|instagram|linkedin|youtube|twitter|justdial|indiamart|sulekha|magicpin|tripadvisor|practo|medindia|scribd|swiq|amazon|flipkart|wikipedia|yelp|zomato|swiggy|olx|quikr|aeroleads|ensun|ambitionbox|builtin|glassdoor|naukri|indeed|thecompanycheck|zaubacorp|tofler|tradeindia|exportersindia|fibre2fashion|textileinfomedia|textilesgarments|goodfirms|clutch|designrush|sortlist|trustpilot|crunchbase|apollo\.io|leadiq|signalhire|rocketreach|hunter\.io|cleartax|mca\.gov|revenuebase|leadsfactory|b2b|salesforge|uplead|zoominfo|6sense|magicbricks|99acres|housing\.com|nobroker|commonfloor|makemytrip|booking\.com|agoda|trivago|expedia|shiksha|collegedunia|careers360|getmyuni|schools\.org|icbse|schoolspedia|ezyschooling|topschools|targetstudy|myschoolscout|schoolscout)/i;
 
 const USER_AGENTS = [
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0 Safari/537.36',
@@ -71,7 +71,7 @@ function isIgnoredUrl(url = '') {
 }
 
 function looksLikeListicle(title = '') {
-  return /\b(top\s*\d+|\d+\s*(best|top)|\d+\+)\b|companies in|list of|directory|near me|price list|reviews|for sale|buy online|india business directory/i.test(title);
+  return /\b(top\s*\d+|\d+\s*(best|top)|\d+\+)\b|companies in|list of|directory|near me|price list|reviews|for sale|buy online|india business directory|\b(best|top)\s+[a-z ]{2,30}\sin\b|schools in|colleges in/i.test(title);
 }
 
 function parseSearchEntry({ title, url, snippet, location }) {
@@ -188,9 +188,10 @@ export async function discoverWeb({ perQuery = 6, queryCount = 6, offset = 0 } =
   const total = TN_LOCATIONS.length * CATEGORIES.length;
 
   for (let i = 0; i < queryCount; i += 1) {
-    // Stride by a prime so consecutive runs cover varied cities+categories
-    // (incl. schools/colleges/gyms/libraries/startups) instead of one city.
-    const idx = (offset + i * 13) % total;
+    // Stride by 7 (coprime with the category count) so consecutive queries
+    // cover varied cities+categories (incl. schools/colleges/gyms/libraries/
+    // startups) instead of cycling through one city/category pair.
+    const idx = (offset + i * 7) % total;
     const loc = TN_LOCATIONS[Math.floor(idx / CATEGORIES.length)];
     const category = CATEGORIES[idx % CATEGORIES.length];
     const query = `${category} in ${loc.city} Tamil Nadu`;

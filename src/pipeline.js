@@ -82,11 +82,28 @@ export async function runReport(trigger = 'manual') {
     });
     rotation += 2;
 
+    // Round-robin across categories so the per-run analysis cap is shared
+    // (schools/colleges/gyms/libraries/startups/...) instead of being filled
+    // by whichever category discovery happened to return first.
     const fresh = [];
+    const buckets = new Map();
     for (const raw of discovery.leads) {
-      if (fresh.length >= maxNew) break;
-      const { lead, inserted } = upsertCandidate(raw);
-      if (inserted && lead.status === 'new') fresh.push(lead);
+      const key = String(raw.category || 'uncategorised').toLowerCase();
+      if (!buckets.has(key)) buckets.set(key, []);
+      buckets.get(key).push(raw);
+    }
+    let progressed = true;
+    while (fresh.length < maxNew && progressed) {
+      progressed = false;
+      for (const queue of buckets.values()) {
+        if (fresh.length >= maxNew) break;
+        while (queue.length) {
+          const raw = queue.shift();
+          progressed = true;
+          const { lead, inserted } = upsertCandidate(raw);
+          if (inserted && lead.status === 'new') { fresh.push(lead); break; }
+        }
+      }
     }
 
     let analyzed = 0;
