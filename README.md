@@ -115,6 +115,7 @@ Score: `no_website*100 + unreachable*50 + needs_work*30 + (10-SEO)*3 + (10-UX)*2
 | GET | `/leads?limit=50` | stored leads |
 | GET | `/runs` | last 30 runs |
 | POST | `/ingest` | push companies from any other free source |
+| POST | `/sync-sheet` | backfill already-reported leads for an IST date (`{"date":"YYYY-MM-DD"}`) into SheetDB, skipping companies already in the sheet |
 
 Trigger:
 
@@ -155,6 +156,8 @@ Set `SHEETDB_URL=https://sheetdb.io/api/v1/<your-api-id>` and every emailed repo
 - **Free-plan fallback:** tab creation (`POST /sheet`) is a paid SheetDB feature (free returns `402`). Until you upgrade (or pre-create the date tab manually in Google Sheets), rows go to the default sheet instead — every row carries its `date`/`batch` (AM/PM), so data stays grouped date-wise in the single sheet. Once tabs are allowed, the same code switches to per-date tabs with no config change.
 - **Columns:** `date, batch, time_ist, company, category, city, district, address, phone, whatsapp, email, website, no_website, seo_score, ux_score, needs_work, priority_score, reasons, pitch, source, source_url`
 - Sync runs after the email is delivered; failures appear as a warning on the run (`/runs`, trigger response `sheetSync`) and never block or duplicate the email. Check a date tab with `GET <SHEETDB_URL>?sheet=YYYY-MM-DD`.
+- If the sheet is completely empty (no header row), the first sync uses SheetDB's `/import/json` endpoint to write the header row plus rows automatically.
+- Backfill a date whose sheet sync failed with `POST /sync-sheet {"date":"YYYY-MM-DD"}` (companies already in the sheet are skipped).
 
 ## Deployment on Render (live)
 

@@ -103,6 +103,36 @@ async function resolveSheet(base, tab) {
   return resolved;
 }
 
+async function postRows(base, sheetParam, rows) {
+  const query = sheetParam ? `?sheet=${encodeURIComponent(sheetParam)}` : '';
+  const res = await fetch(`${base}${query}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ data: rows }),
+    signal: AbortSignal.timeout(30000)
+  });
+  const text = await res.text();
+  if (res.ok) {
+    let created = rows.length;
+    try { created = JSON.parse(text).created ?? created; } catch { /* keep rows.length */ }
+    if (created === 0) throw new Error('SheetDB created 0 rows');
+    return created;
+  }
+  if (res.status === 400 && /Spreadsheet is empty/i.test(text)) {
+    // No header row yet: /import/json writes headers (from row keys) + rows.
+    const importRes = await fetch(`${base}/import/json${query}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ json: rows }),
+      signal: AbortSignal.timeout(30000)
+    });
+    const importText = await importRes.text();
+    if (!importRes.ok) throw new Error(`SheetDB import ${importRes.status}: ${importText.slice(0, 200)}`);
+    return rows.length;
+  }
+  throw new Error(`SheetDB ${res.status}: ${text.slice(0, 200)}`);
+}
+
 export async function appendLeadsToSheet(leads = [], { batch = 'manual', runAt = new Date() } = {}) {
   const base = sheetdbBase();
   if (!base || process.env.SHEETDB_ENABLED === 'false') return { skipped: true, reason: 'SHEETDB_URL not set' };
@@ -110,20 +140,9 @@ export async function appendLeadsToSheet(leads = [], { batch = 'manual', runAt =
 
   const tab = sheetTabForDate(runAt);
   const resolved = await resolveSheet(base, tab);
-  const url = resolved.sheetParam ? `${base}?sheet=${encodeURIComponent(resolved.sheetParam)}` : base;
   const rows = buildSheetRows(leads, { batch, runAt });
 
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ data: rows }),
-    signal: AbortSignal.timeout(30000)
-  });
-  const text = await res.text();
-  if (!res.ok) throw new Error(`SheetDB ${res.status}: ${text.slice(0, 200)}`);
-
-  let created = rows.length;
-  try { created = JSON.parse(text).created ?? created; } catch { /* keep rows.length */ }
+  const created = await postRows(base, resolved.sheetParam, rows);
   return {
     ok: true,
     created,
@@ -132,4 +151,45 @@ export async function appendLeadsToSheet(leads = [], { batch = 'manual', runAt =
     tabCreated: resolved.tabCreated,
     fallback: resolved.fallback
   };
+}
+
+// Companies already present in the target sheet (for idempotent manual resync).
+export async function existingSheetCompanies(runAt = new Date()) {
+  const base = sheetdbBase();
+  if (!base) return new Set();
+  const tab = sheetTabForDate(runAt);
+  const resolved = await resolveSheet(base, tab);
+  const url = resolved.sheetParam ? `${base}?sheet=${encodeURIComponent(resolved.sheetParam)}` : base;
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(20000) });
+    if (!res.ok) return new Set();
+    const rows = await res.json().catch(() => []);
+    return new Set((Array.isArray(rows) ? rows : []).map((r) => String(r.company || '')).filter(Boolean));
+  } catch {
+    return new Set();
+  }
+}
+
+// Backfill: append already-reported leads grouped by their original batch,
+// skipping companies already in the sheet. Used by POST /sync-sheet.
+export async function syncReportedLeads(leads = [], { runAt = new Date() } = {}) {
+  const groups = new Map();
+  for (const lead of leads) {
+    const key = lead.report_batch || 'manual';
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(lead);
+  }
+  const results = [];
+  for (const [batch, group] of groups) {
+    const groupRunAt = group[0]?.reported_at || runAt;
+    const existing = await existingSheetCompanies(groupRunAt);
+    const fresh = group.filter((l) => !existing.has(l.name));
+    if (!fresh.length) {
+      results.push({ batch, skipped: fresh.length, alreadyInSheet: group.length, created: 0 });
+      continue;
+    }
+    const r = await appendLeadsToSheet(fresh, { batch, runAt: groupRunAt });
+    results.push({ batch, created: r.created || 0, sheet: r.sheet, tab: r.tab, fallback: r.fallback });
+  }
+  return results;
 }

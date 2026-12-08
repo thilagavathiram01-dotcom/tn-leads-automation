@@ -79,6 +79,21 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { leads: rows });
     }
 
+    if (url.pathname === '/sync-sheet' && req.method === 'POST') {
+      if (!authorized(req)) return sendJson(res, 401, { ok: false, error: 'Unauthorized' });
+      const body = await readBody(req).catch(() => ({}));
+      const { istDateString, syncReportedLeads } = await import('./sheets.js');
+      const date = body.date || url.searchParams.get('date') || istDateString();
+      const rows = db.prepare(`
+        SELECT * FROM companies
+        WHERE status = 'reported'
+          AND date(reported_at, '+5 hours', '+30 minutes') = ?
+        ORDER BY reported_at ASC
+      `).all(date);
+      const results = await syncReportedLeads(rows, { runAt: new Date() });
+      return sendJson(res, 200, { ok: true, date, reportedCompanies: rows.length, results });
+    }
+
     if (url.pathname === '/ingest' && req.method === 'POST') {
       if (!authorized(req)) return sendJson(res, 401, { ok: false, error: 'Unauthorized' });
       const body = await readBody(req);
