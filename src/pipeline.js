@@ -6,6 +6,7 @@ import { inspectWebsite } from './site.js';
 import { analyzeLead } from './llm.js';
 import { renderReport, sendResendEmail } from './mail.js';
 import { enrichContacts } from './enrich.js';
+import { appendLeadsToSheet } from './sheets.js';
 
 let rotation = Number(process.env.SEARCH_OFFSET || 0);
 let running = false;
@@ -116,6 +117,7 @@ export async function runReport(trigger = 'manual') {
     }
 
     let email = null;
+    let sheetSync = null;
     let warning;
 
     if (shouldSend()) {
@@ -131,12 +133,23 @@ export async function runReport(trigger = 'manual') {
             html: report.html,
             text: report.text
           });
-          if (email.delivered.length) markReported(leads.map((l) => l.id), batch);
+          if (email.delivered.length) {
+            // Date-wise SheetDB sync: same IST date tab/sheet for AM+PM runs.
+            try {
+              sheetSync = await appendLeadsToSheet(leads, { batch, runAt: startedAt });
+            } catch (err) {
+              sheetSync = { ok: false, error: err.message.slice(0, 200) };
+            }
+            markReported(leads.map((l) => l.id), batch);
+          }
           if (email.failed.length) {
             warning = `Delivered to ${email.delivered.length}; failed: ${email.failed.map((f) => `${f.to} (${f.error.slice(0, 120)})`).join(' | ')}`;
           }
           if (!email.delivered.length) {
             warning = `No email delivered: ${email.failed.map((f) => `${f.to} (${f.error.slice(0, 120)})`).join(' | ')}`;
+          }
+          if (sheetSync && !sheetSync.ok && !sheetSync.skipped) {
+            warning = [warning, `SheetDB sync failed: ${sheetSync.error}`].filter(Boolean).join(' | ');
           }
         } catch (err) {
           warning = `Email failed: ${err.message}`;
@@ -170,6 +183,7 @@ export async function runReport(trigger = 'manual') {
       emailId: email?.id || null,
       emailDelivered: email?.delivered || [],
       emailFailed: email?.failed || [],
+      sheetSync,
       discoveryFailures: discovery.failures,
       leads: leads.map((l) => ({
         id: l.id,

@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeName, normalizePhone, normalizeDomain, dedupeKey } from '../src/db.js';
 import { renderReport } from '../src/mail.js';
+import { sheetTabForDate, buildSheetRows, SHEET_COLUMNS } from '../src/sheets.js';
 
 test('normalizeName strips legal suffixes and punctuation', () => {
   assert.equal(normalizeName('ABC Textiles Pvt. Ltd.'), 'abc textiles');
@@ -36,4 +37,28 @@ test('renderReport includes priority and no-website marker', () => {
   assert.match(report.subject, /Morning/);
   assert.match(report.html, /No website/);
   assert.match(report.text, /Test Co/);
+});
+
+test('sheet tab uses IST date (AM/PM share one tab, new date = new tab)', () => {
+  // 2026-12-08T19:00Z is 2026-12-09 00:30 IST -> next day's tab
+  assert.equal(sheetTabForDate('2026-12-08T19:00:00Z'), '2026-12-09');
+  // 2026-12-08T02:30Z is 08:00 IST same day
+  assert.equal(sheetTabForDate('2026-12-08T02:30:00Z'), '2026-12-08');
+});
+
+test('buildSheetRows maps lead fields and marks NO WEBSITE', () => {
+  const rows = buildSheetRows([{
+    name: 'Test Co', category: 'clinic', city: 'Madurai', district: 'Madurai',
+    address: 'Somewhere', phone: '9876543210', whatsapp: '', email: '',
+    website: '', seo_score: 0, ux_score: 0, no_website: 1, needs_work: 1,
+    reasons_json: '["No website found"]', priority_score: 235, pitch: 'New website',
+    source: 'osm', source_url: 'https://example.com'
+  }], { batch: 'pm', runAt: '2026-12-08T14:30:00Z' }); // 20:00 IST
+  assert.equal(rows.length, 1);
+  assert.deepEqual(Object.keys(rows[0]), SHEET_COLUMNS);
+  assert.equal(rows[0].date, '2026-12-08');
+  assert.equal(rows[0].batch, 'PM');
+  assert.equal(rows[0].company, 'Test Co');
+  assert.equal(rows[0].website, 'NO WEBSITE');
+  assert.equal(rows[0].reasons, 'No website found');
 });

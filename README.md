@@ -147,6 +147,15 @@ Responses are cached in `data/cache/` (daily for web, 14 days for OSM) so runs a
 
 `dedupe_key` (phone → domain → name+city) is `UNIQUE` in SQLite. Leads are marked `reported` **only after Resend accepts the email**. Every report selects only `status='new'`, so the same company is never emailed again, including across AM/PM and manual runs.
 
+## SheetDB sync (date-wise spreadsheet)
+
+Set `SHEETDB_URL=https://sheetdb.io/api/v1/<your-api-id>` and every emailed report is also appended to your spreadsheet:
+
+- **One tab per IST date** (`YYYY-MM-DD`): the 08:00 and 20:00 runs on the same date **append rows to the same tab**; the next date opens a new tab — created automatically via `POST /sheet` with the lead columns as headers.
+- **Free-plan fallback:** tab creation (`POST /sheet`) is a paid SheetDB feature (free returns `402`). Until you upgrade (or pre-create the date tab manually in Google Sheets), rows go to the default sheet instead — every row carries its `date`/`batch` (AM/PM), so data stays grouped date-wise in the single sheet. Once tabs are allowed, the same code switches to per-date tabs with no config change.
+- **Columns:** `date, batch, time_ist, company, category, city, district, address, phone, whatsapp, email, website, no_website, seo_score, ux_score, needs_work, priority_score, reasons, pitch, source, source_url`
+- Sync runs after the email is delivered; failures appear as a warning on the run (`/runs`, trigger response `sheetSync`) and never block or duplicate the email. Check a date tab with `GET <SHEETDB_URL>?sheet=YYYY-MM-DD`.
+
 ## Deployment on Render (live)
 
 - **URL:** https://tn-leads-automation.onrender.com (`/health` is the health check)
