@@ -1,0 +1,25 @@
+{
+  "name": "tn-leads-automation",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Tamil Nadu lead discovery, scoring, dedupe, reporting, and emailing service",
+  "scripts": {
+    "start": "node src/server.js",
+    "start:fast": "node dist/server.cjs",
+    "build": "node build.js",
+    "once": "node src/server.js --once",
+    "init": "node src/db.js --init",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22.5"
+  },
+  "dependencies": {
+    "cheerio": "^1.0.0",
+    "node-cron": "^3.0.3"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

@@ -1,0 +1,57 @@
+# Render Blueprint — also creatable via the Render API (see README "Render deploy").
+# Secrets are sync:false: set them in the Render dashboard / API, never commit values.
+services:
+  - type: web
+    name: tn-leads-automation
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: npm install --omit=dev --no-audit --no-fund
+    startCommand: node src/server.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: TZ
+        value: Asia/Kolkata
+      - key: REPORT_SECRET
+        generateValue: true
+      - key: RESEND_API_KEY
+        sync: false
+      - key: REPORT_TO
+        sync: false
+      - key: REPORT_FROM
+        sync: false
+      - key: SEARCH_PROVIDER
+        value: ddg
+      - key: USE_OVERPASS
+        value: "false"
+      - key: LLM_API_BASE_URL
+        value: https://opencode.ai/zen/v1
+      - key: LLM_API_KEY
+        sync: false
+      - key: LLM_MODEL
+        value: auto
+      - key: GROQ_MODEL
+        value: auto
+      - key: GEMINI_MODEL
+        value: auto
+      - key: OPENROUTER_MODEL
+        value: auto
+      - key: ENRICH_CONTACTS
+        value: "true"
+      - key: ENRICH_LOOKUPS
+        value: "8"
+      - key: DB_PATH
+        value: ./data/leads.db
+      - key: CACHE_DIR
+        value: ./data/cache
+      - key: DAILY_LEAD_COUNT
+        value: "10"
+      - key: CRON_AM
+        value: "0 8 * * *"
+      - key: CRON_PM
+        value: "0 20 * * *"
+      - key: CRON_ENABLED
+        value: "true"

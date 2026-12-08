@@ -1,0 +1,18 @@
+[Unit]
+Description=Tamil Nadu Leads Automation
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/tn-leads
+EnvironmentFile=/opt/tn-leads/.env
+ExecStart=/usr/bin/node src/server.js
+Restart=always
+RestartSec=5
+# Work with a tiny instance
+MemoryMax=256M
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
