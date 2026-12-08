@@ -4,6 +4,7 @@ import { loadEnv } from './env.js';
 loadEnv();
 import { stats, db } from './db.js';
 import { runReport } from './pipeline.js';
+import { renderDashboard } from './dashboard.js';
 
 const PORT = Number(process.env.PORT || 3000);
 const SECRET = process.env.REPORT_SECRET || '';
@@ -30,6 +31,11 @@ async function readBody(req) {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
   try {
+    if (url.pathname === '/' && req.method === 'GET') {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      return res.end(renderDashboard());
+    }
+
     if (url.pathname === '/health' && req.method === 'GET') {
       return sendJson(res, 200, { ok: true, now: new Date().toISOString(), tz: process.env.TZ || 'Asia/Kolkata', ...stats(), db: db.open });
     }
@@ -92,6 +98,15 @@ const server = http.createServer(async (req, res) => {
       `).all(date);
       const results = await syncReportedLeads(rows, { runAt: new Date() });
       return sendJson(res, 200, { ok: true, date, reportedCompanies: rows.length, results });
+    }
+
+    if (url.pathname === '/admin/reset' && req.method === 'POST') {
+      if (!authorized(req)) return sendJson(res, 401, { ok: false, error: 'Unauthorized' });
+      const before = stats();
+      db.exec('DELETE FROM companies');
+      db.exec('DELETE FROM runs');
+      db.exec("DELETE FROM sqlite_sequence WHERE name IN ('companies', 'runs')");
+      return sendJson(res, 200, { ok: true, cleared: before, now: stats() });
     }
 
     if (url.pathname === '/ingest' && req.method === 'POST') {

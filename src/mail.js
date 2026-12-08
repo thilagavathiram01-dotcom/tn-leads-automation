@@ -37,30 +37,48 @@ export function renderReport({ leads = [], batch = 'manual', runAt = new Date().
     ].filter(Boolean).join('<br>');
     const reasons = JSON.parse(l.reasons_json || '[]').map(esc).join('; ');
     const web = l.website ? `<a href="${esc(l.website)}">${esc(l.website)}</a>` : '<strong>No website</strong>';
-    return `<tr>
-      <td>${i + 1}</td>
-      <td><strong>${esc(l.name)}</strong><br><small>${esc(l.category || '')}</small></td>
-      <td>${esc([l.city, l.district, 'Tamil Nadu'].filter(Boolean).join(', '))}<br><small>${esc(l.address || '')}</small></td>
-      <td>${contacts || '<small>Not found</small>'}</td>
-      <td>${web}<br><small>SEO: ${esc(String(l.seo_score ?? ''))} | UX: ${esc(String(l.ux_score ?? ''))}</small></td>
-      <td>${l.no_website ? 'No website (top priority)' : (l.needs_work ? 'Needs work' : 'Review')}<br><small>${reasons || '-'}</small></td>
-      <td>${esc(l.pitch || '')}</td>
+    const priorityBadge = l.no_website
+      ? '<span style="display:inline-block;padding:2px 9px;border-radius:999px;background:#fef3f2;color:#b42318;font-weight:700;font-size:12px">NO WEBSITE · Top priority</span>'
+      : l.needs_work
+        ? '<span style="display:inline-block;padding:2px 9px;border-radius:999px;background:#fffaeb;color:#b54708;font-weight:700;font-size:12px">Needs work</span>'
+        : '<span style="display:inline-block;padding:2px 9px;border-radius:999px;background:#ecfdf3;color:#067647;font-size:12px">Review</span>';
+    const rowBg = i % 2 ? 'background:#f9fafb;' : '';
+    const cell = 'padding:10px 12px;vertical-align:top;border-bottom:1px solid #eaecf0;';
+    return `<tr style="${rowBg}">
+      <td style="${cell}color:#68707a">${i + 1}</td>
+      <td style="${cell}"><strong>${esc(l.name)}</strong><br><span style="color:#68707a;font-size:12px">${esc(l.category || '')}</span></td>
+      <td style="${cell}">${esc([l.city, l.district, 'Tamil Nadu'].filter(Boolean).join(', '))}<br><span style="color:#68707a;font-size:12px">${esc(l.address || '')}</span></td>
+      <td style="${cell}">${contacts || '<span style="color:#98a2b3">Not found</span>'}</td>
+      <td style="${cell}">${web}<br><span style="color:#68707a;font-size:12px">SEO: ${esc(String(l.seo_score ?? ''))} · UX: ${esc(String(l.ux_score ?? ''))}</span></td>
+      <td style="${cell}">${priorityBadge}${reasons ? '<br><span style="color:#68707a;font-size:12px">' + reasons + '</span>' : ''}</td>
+      <td style="${cell}">${esc(l.pitch || '')}</td>
     </tr>`;
   }).join('');
 
+  const noWebsiteCount = leads.filter((l) => l.no_website).length;
   const html = `
-  <div style="font-family:Arial,sans-serif;color:#1a1a1a">
-    <h2>Tamil Nadu Leads Report (${esc(title)})</h2>
-    <p>Generated: ${esc(istTime(runAt))} (Asia/Kolkata / IST)</p>
-    <p>New unique leads in this report: <strong>${leads.length}</strong> | Total reported all-time: <strong>${stats.reported ?? ''}</strong></p>
-    ${leads.length === 0 ? '<p>No new unique leads found in this run. Dedupe prevented repeats.</p>' : ''}
-    <table border="1" cellpadding="8" cellspacing="0" style="border-collapse:collapse;width:100%;font-size:13px">
-      <thead style="background:#f4f4f4">
-        <tr><th>#</th><th>Company</th><th>Location</th><th>Contact</th><th>Website/Signals</th><th>Priority</th><th>Suggested pitch</th></tr>
+  <div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#17202b;max-width:980px;margin:0 auto;background:#f6f7f9;padding:16px">
+    <div style="background:#0b4f3a;border-radius:16px;padding:22px 24px;color:#ffffff">
+      <div style="font-size:21px;font-weight:700">🎯 Tamil Nadu Leads Report (${esc(title)})</div>
+      <div style="opacity:.85;font-size:13px;margin-top:4px">Generated ${esc(istTime(runAt))} (Asia/Kolkata / IST) · No-website &amp; weak-site priority · Never repeats a company</div>
+    </div>
+    <div style="margin:14px 0;display:flex;gap:10px;flex-wrap:wrap">
+      <span style="background:#ffffff;border:1px solid #eaecf0;border-radius:999px;padding:6px 14px;font-size:13px">New leads: <strong>${leads.length}</strong></span>
+      <span style="background:#ffffff;border:1px solid #eaecf0;border-radius:999px;padding:6px 14px;font-size:13px">No website: <strong>${noWebsiteCount}</strong></span>
+      <span style="background:#ffffff;border:1px solid #eaecf0;border-radius:999px;padding:6px 14px;font-size:13px">Reported all-time: <strong>${stats.reported ?? ''}</strong></span>
+    </div>
+    <div style="background:#ffffff;border:1px solid #eaecf0;border-radius:16px;overflow:hidden">
+    ${leads.length === 0 ? '<p style="padding:18px 20px;margin:0">No new unique leads found in this run. Dedupe prevented repeats.</p>' : ''}
+    <table cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;font-size:13px">
+      <thead>
+        <tr style="background:#f2f4f7;text-align:left">
+          <th style="padding:10px 12px;font-size:12px;color:#68707a">#</th><th style="padding:10px 12px;font-size:12px;color:#68707a">Company</th><th style="padding:10px 12px;font-size:12px;color:#68707a">Location</th><th style="padding:10px 12px;font-size:12px;color:#68707a">Contact</th><th style="padding:10px 12px;font-size:12px;color:#68707a">Website / Signals</th><th style="padding:10px 12px;font-size:12px;color:#68707a">Priority</th><th style="padding:10px 12px;font-size:12px;color:#68707a">Suggested pitch</th>
+        </tr>
       </thead>
-      <tbody>${rows || '<tr><td colspan="7">No leads</td></tr>'}</tbody>
+      <tbody>${rows || '<tr><td colspan="7" style="padding:16px 20px">No leads</td></tr>'}</tbody>
     </table>
-    <p style="font-size:12px;color:#666">Only business-public details. Companies already reported are stored in SQLite and excluded automatically.</p>
+    </div>
+    <p style="font-size:12px;color:#98a2b3;margin:12px 4px 0">Only business-public details. Companies already reported are stored in the database and excluded automatically. Same leads are also appended date-wise in SheetDB.</p>
   </div>`;
 
   const text = [

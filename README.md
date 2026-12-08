@@ -116,6 +116,8 @@ Score: `no_website*100 + unreachable*50 + needs_work*30 + (10-SEO)*3 + (10-UX)*2
 | GET | `/runs` | last 30 runs |
 | POST | `/ingest` | push companies from any other free source |
 | POST | `/sync-sheet` | backfill already-reported leads for an IST date (`{"date":"YYYY-MM-DD"}`) into SheetDB, skipping companies already in the sheet |
+| POST | `/admin/reset` | **destructive:** clears all companies + run history (fresh start). Secret-protected |
+| GET | `/` | clean dashboard UI: stats, leads, runs, and a Manual Trigger button (paste `REPORT_SECRET`) |
 
 Trigger:
 

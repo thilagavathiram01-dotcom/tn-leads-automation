@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { normalizeName, normalizePhone, normalizeDomain, dedupeKey } from '../src/db.js';
 import { renderReport } from '../src/mail.js';
 import { sheetTabForDate, buildSheetRows, SHEET_COLUMNS } from '../src/sheets.js';
+import { renderDashboard } from '../src/dashboard.js';
 
 test('normalizeName strips legal suffixes and punctuation', () => {
   assert.equal(normalizeName('ABC Textiles Pvt. Ltd.'), 'abc textiles');
@@ -61,4 +62,11 @@ test('buildSheetRows maps lead fields and marks NO WEBSITE', () => {
   assert.equal(rows[0].company, 'Test Co');
   assert.equal(rows[0].website, 'NO WEBSITE');
   assert.equal(rows[0].reasons, 'No website found');
+});
+
+test('dashboard renders trigger UI and stat cards', () => {
+  const html = renderDashboard();
+  assert.match(html, /TN Leads Automation/);
+  assert.match(html, /Trigger report now/);
+  assert.match(html, /\/trigger-report/);
 });
